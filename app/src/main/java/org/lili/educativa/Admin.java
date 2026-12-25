@@ -1,0 +1,1 @@
+package org.lili.educativa; public class Admin extends android.app.admin.DeviceAdminReceiver {}
