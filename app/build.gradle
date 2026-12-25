@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'org.lili.educativa'; compileSdk 35
- defaultConfig { applicationId 'org.lili.educativa'; minSdk 26; targetSdk 34; versionCode 4; versionName "0.4" }
+ defaultConfig { applicationId 'org.lili.educativa'; minSdk 26; targetSdk 34; versionCode 5; versionName "0.5" }
 }
