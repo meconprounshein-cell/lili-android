@@ -176,26 +176,68 @@ public class MainActivity extends Activity {
    });
    if(voice.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"conversation")==TextToSpeech.ERROR)status.setText("No pude reproducir la voz.");
  }
+ Intent speechIntent(String locale){
+   Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+   i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+   i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,locale);
+   i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+   i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1);
+   return i;
+ }
  void listen(){
    if(!converseOpen||listening||thinking)return;
    if(android.os.Build.VERSION.SDK_INT<31||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){status.setText("Esta tablet no ofrece reconocimiento de voz local. Podés escribir; un adulto puede revisar la instalación de voz.");continuous=false;return;}
    if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){askingMicPermission=true;requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},71);return;}
    if(voice!=null)voice.stop();
    stopRecognition();
-   int generation=conversationGeneration;
+   LinkedHashSet<String> langs=new LinkedHashSet<>();
+   String saved=p.getString("recognitionLanguage","");
+   if(saved.equals("es")||saved.startsWith("es-"))langs.add(saved);
+   Collections.addAll(langs,"es-AR","es-ES","es-US","es-MX","es");
+   beginListening(new ArrayList<>(langs),0);
+ }
+ void beginListening(ArrayList<String> langs,int index){
+   if(!converseOpen||thinking)return;
+   if(index>=langs.size()){continuous=false;status.setText("No hay un modelo de reconocimiento local en español disponible. Pedile a un adulto que instale el idioma del micrófono.");return;}
+   String lang=langs.get(index);int generation=conversationGeneration;
    try{
      android.speech.SpeechRecognizer r=android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this);recognizer=r;
      r.setRecognitionListener(new android.speech.RecognitionListener(){
        boolean active(){return converseOpen&&generation==conversationGeneration&&recognizer==r;}
        public void onReadyForSpeech(Bundle b){if(active())status.setText("Te escucho…");}
        public void onBeginningOfSpeech(){}public void onRmsChanged(float v){}public void onBufferReceived(byte[] b){}public void onEndOfSpeech(){if(active())status.setText("Entendiendo…");}
-       public void onError(int code){if(!active())return;stopRecognition();continuous=false;status.setText("No pude escucharte. Probá otra vez o escribí. ("+code+")");}
-       public void onResults(Bundle b){if(!active())return;ArrayList<String> got=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);stopRecognition();if(got==null||got.isEmpty()){continuous=false;status.setText("No escuché una frase. Probá otra vez.");return;}handleSpeech(got.get(0));}
+       public void onError(int code){
+         if(!active())return;stopRecognition();
+         if(code==android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||code==android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){
+           status.setText("Buscando otro español compatible…");
+           new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&recognizer==null&&!thinking)beginListening(langs,index+1);},350);return;
+         }
+         continuous=false;
+         if(code==android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)status.setText("Revisá el permiso de micrófono de Lili.");
+         else status.setText("No pude escucharte. Probá otra vez o escribí. ("+code+")");
+       }
+       public void onResults(Bundle b){if(!active())return;ArrayList<String> got=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);stopRecognition();if(got==null||got.isEmpty()){continuous=false;status.setText("No escuché una frase. Probá otra vez.");return;}p.edit().putString("recognitionLanguage",lang).apply();handleSpeech(got.get(0));}
        public void onPartialResults(Bundle b){}public void onEvent(int e,Bundle b){}
      });
-     Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"es-AR");i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true);i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1);
-     listening=true;status.setText("Preparando micrófono…");r.startListening(i);
+     listening=true;status.setText("Preparando micrófono…");r.startListening(speechIntent(lang));
    }catch(Exception ex){stopRecognition();continuous=false;status.setText("No hay voz local disponible. Podés escribir.");}
+ }
+ void installSpeechLanguage(){
+   if(android.os.Build.VERSION.SDK_INT<33||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+     new AlertDialog.Builder(this).setTitle("Reconocimiento de voz local").setMessage("Revisá en Ajustes de Android los idiomas de reconocimiento sin conexión. Instalá español si está disponible.").setPositiveButton("Entendido",null).show();return;
+   }
+   String[] names={"Español (España)","Español (Estados Unidos)","Español (México)","Español (Argentina)"};
+   String[] codes={"es-ES","es-US","es-MX","es-AR"};
+   new AlertDialog.Builder(this).setTitle("Descargar idioma de micrófono").setItems(names,(d,n)->{
+     android.speech.SpeechRecognizer sr=null;
+     try{
+       sr=android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+       final android.speech.SpeechRecognizer temp=sr;
+       sr.triggerModelDownload(speechIntent(codes[n]));
+       Toast.makeText(this,"Descarga solicitada. Esperá y volvé a probar el micrófono.",Toast.LENGTH_LONG).show();
+       new Handler().postDelayed(()->{try{temp.destroy();}catch(Exception ignored){}},5000);
+     }catch(Exception e){if(sr!=null)sr.destroy();Toast.makeText(this,"No se pudo solicitar la descarga. Revisá los ajustes de idioma.",Toast.LENGTH_LONG).show();}
+   }).setNegativeButton("Cancelar",null).show();
  }
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==71)askingMicPermission=false;if(request==71&&converseOpen){if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)listen();else status.setText("Sin permiso de micrófono. Podés escribir.");}}
  void handleSpeech(String raw){
@@ -253,7 +295,7 @@ public class MainActivity extends Activity {
  boolean startEducation(){educationScreen=true;if(eduRemaining()<=0){educationScreen=false;screen("Hora de descansar");label("Terminaste tu tiempo de juegos por hoy. ¡Mañana seguimos!",22);button("Volver",()->home());say("¡Muy bien por todo lo que aprendiste! Ahora es hora de descansar. Mañana seguimos.");return false;}educationActive=true;eduStart=android.os.SystemClock.elapsedRealtime();eduClock=null;eduTick=new Runnable(){public void run(){if(!educationActive)return;long left=eduRemaining();if(left<=0){endEducation();startEducation();return;}eduHandler.postDelayed(this,1000);}};eduHandler.postDelayed(eduTick,1000);return true;}
  void editEducationLimit(){EditText e=new EditText(this);e.setInputType(2);e.setText(String.valueOf(p.getInt("educationMinutes",240)));AlertDialog d=new AlertDialog.Builder(this).setTitle("Minutos educativos diarios").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{try{int m=Integer.parseInt(e.getText().toString());if(m<0||m>720)throw new Exception();p.edit().putInt("educationMinutes",m).commit();d.dismiss();adult();}catch(Exception ex){e.setError("Ingresá entre 0 y 720 minutos");}}));d.show();}
  void parent(){if(!p.contains("pin"))return;EditText e=new EditText(this);e.setInputType(18);AlertDialog d=new AlertDialog.Builder(this).setTitle("Código de adultos").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Entrar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{if(!hash(e.getText().toString()).equals(p.getString("pin",""))){e.setError("Código incorrecto");return;}d.dismiss();adult();}));d.show();}
- void adult(){screen("Panel parental");adultOpen=true;label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("Borrar progreso local",()->new AlertDialog.Builder(this).setTitle("¿Borrar las palabras recordadas?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,x)->{p.edit().remove("learnedWords").remove("lastWord").remove("lastTopic").apply();adult();}).show());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("🐸 Probar IA (solo adultos)",()->aiTest());button("🎙 Charla IA de prueba (adultos)",()->conversationScreen(true));resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite educativo diario: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
+ void adult(){screen("Panel parental");adultOpen=true;label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("Borrar progreso local",()->new AlertDialog.Builder(this).setTitle("¿Borrar las palabras recordadas?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,x)->{p.edit().remove("learnedWords").remove("lastWord").remove("lastTopic").apply();adult();}).show());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("🎙 Instalar idioma del micrófono",()->installSpeechLanguage());button("🐸 Probar IA (solo adultos)",()->aiTest());button("🎙 Charla IA de prueba (adultos)",()->conversationScreen(true));resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite educativo diario: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
  @Override public void onBackPressed(){if(game)home();else parent();}
  @Override protected void onPause(){if(!askingMicPermission&&(aiTestOpen||adultOpen||converseOpen)){stopConversation();closeAiTest();home();if(voice!=null)voice.stop();}endEducation();super.onPause();}
  @Override protected void onDestroy(){stopConversation();closeAiTest();endEducation();if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
