@@ -2,7 +2,7 @@ package org.lili.educativa;
 import android.app.*;import android.app.admin.*;import android.content.*;import android.os.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.widget.*;import android.graphics.Color;import java.util.*;import java.security.*;
 public class MainActivity extends Activity {
  android.content.SharedPreferences p; TextToSpeech voice; boolean ready=false; LinearLayout layout; int index=0; String answer=""; boolean[] used; String[][] words={{"🐱","GATO","TO","GA"},{"🐸","SAPO","PO","SA"},{"🦆","PATO","TO","PA"},{"🍅","TOMATE","TE","TO","MA"},{"🍌","BANANA","NA","BA","NA"}}; boolean game=false;
- public void onCreate(Bundle b){super.onCreate(b);p=getSharedPreferences("lili",0);voice=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","AR"));chooseLocalVoice();voice.setSpeechRate(.92f);voice.setPitch(1.0f);ready=true;say("¡Hola! Soy Lili. ¡Qué lindo verte! ¿Jugamos?");}});if(!p.contains("pin"))setup();else home();}
+ public void onCreate(Bundle b){super.onCreate(b);p=getSharedPreferences("lili",0);voice=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","AR"));chooseLocalVoice();voice.setSpeechRate(1.08f);voice.setPitch(1.03f);ready=true;say("¡Hola! Soy Lili. ¡Qué lindo verte! ¿Jugamos?");}});if(!p.contains("pin"))setup();else home();}
  String cleanDisplay(String s){return s.replaceAll("[*_\u0060#~]+","");}
  String cleanSpeech(String s){
    StringBuilder b=new StringBuilder();
@@ -10,9 +10,9 @@ public class MainActivity extends Activity {
    return b.toString().replace("+"," más ").replace("="," es ").replaceAll("\\s+"," ").trim().toLowerCase(new Locale("es","AR"));
  }
  void chooseLocalVoice(){
-   try{android.speech.tts.Voice best=null;int score=-1;for(android.speech.tts.Voice v:voice.getVoices()){if(v.isNetworkConnectionRequired()||!"es".equals(v.getLocale().getLanguage())||v.getFeatures().contains("notInstalled"))continue;int q=v.getQuality()+(v.getLocale().getCountry().equals("AR")?1000:0)+(v.getLocale().getCountry().equals("US")?100:0);if(q>score){best=v;score=q;}}String preferred=p.getString("preferredVoice","");for(android.speech.tts.Voice v:voice.getVoices()){if(v.getName().equals(preferred)&&!v.isNetworkConnectionRequired()&&"es".equals(v.getLocale().getLanguage())&&!v.getFeatures().contains("notInstalled")){best=v;break;}}if(best!=null)voice.setVoice(best);}catch(Exception ignored){}
+   try{android.speech.tts.Voice best=null;int score=-1;for(android.speech.tts.Voice v:voice.getVoices()){if(v.isNetworkConnectionRequired()||!"es".equals(v.getLocale().getLanguage())||v.getFeatures().contains("notInstalled"))continue;int q=v.getQuality()*10+(v.getLocale().getCountry().equals("AR")?30:0)+(v.getLocale().getCountry().equals("US")?10:0);if(q>score){best=v;score=q;}}String preferred=p.getString("preferredVoice","");for(android.speech.tts.Voice v:voice.getVoices()){if(v.getName().equals(preferred)&&!v.isNetworkConnectionRequired()&&"es".equals(v.getLocale().getLanguage())&&!v.getFeatures().contains("notInstalled")){best=v;break;}}if(best!=null)voice.setVoice(best);}catch(Exception ignored){}
  }
- void say(String s){String spoken=cleanSpeech(s);if(ready&&!spoken.isEmpty())voice.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"lili");}
+ void say(String s){String spoken=cleanSpeech(s);if(ready&&!spoken.isEmpty()&&voice.getVoice()!=null&&!voice.getVoice().isNetworkConnectionRequired()){voice.setSpeechRate(.96f);voice.setPitch(1.03f);voice.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"lili");}}
  void screen(String title){stopConversation();adultOpen=false;closeAiTest();endEducation();educationScreen=false;layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(30,30,30,30);layout.setBackgroundColor(Color.rgb(245,240,255));ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(Color.rgb(245,240,255));sc.addView(layout);setContentView(sc);label(title,32);}
  TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.rgb(83,58,125));t.setGravity(17);t.setPadding(0,16,0,16);layout.addView(t);return t;}
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -130,10 +130,12 @@ public class MainActivity extends Activity {
  void recordWord(String word){Set<String> known=new HashSet<>(p.getStringSet("learnedWords",Collections.emptySet()));known.add(word);p.edit().putStringSet("learnedWords",known).putString("lastWord",word).apply();}
  String localGreeting(){String last=p.getString("lastWord","");String name=p.getString("localNickname","");String greeting=name.isEmpty()?"¡Hola!":"¡Hola, "+name+"!";if(!last.isEmpty())return greeting+" Qué lindo verte. La última palabra que armamos fue "+last+". ¿Jugamos otra vez?";String recent=p.getString("lastTopic","");if(recent.equals("animales"))return greeting+" La última vez hablamos de animales. ¿Seguimos?";if(recent.equals("cuento"))return greeting+" La última vez inventamos un cuento. ¿Hacemos otro?";return greeting+" Qué lindo verte. ¿Jugamos con las palabras?";}
  void editNickname(){EditText e=new EditText(this);e.setSingleLine(true);e.setText(p.getString("localNickname",""));e.setSaveEnabled(false);e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});AlertDialog d=new AlertDialog.Builder(this).setTitle("Apodo local (opcional)").setMessage("Se guarda solamente en la tablet. No se comparte con la IA.").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{String name=e.getText().toString().trim();if(!name.matches("[\\p{L} ]{0,24}")){e.setError("Usá solo letras");return;}p.edit().putString("localNickname",name).apply();d.dismiss();}));d.show();}
- void voiceOptions(){if(!ready){Toast.makeText(this,"La voz aún no está preparada",Toast.LENGTH_SHORT).show();return;}ArrayList<android.speech.tts.Voice> choices=new ArrayList<>();for(android.speech.tts.Voice v:voice.getVoices())if(!v.isNetworkConnectionRequired()&&"es".equals(v.getLocale().getLanguage())&&!v.getFeatures().contains("notInstalled"))choices.add(v);choices.sort((a,b)->Integer.compare(b.getQuality(),a.getQuality()));if(choices.isEmpty()){new AlertDialog.Builder(this).setTitle("No hay voces locales en español").setMessage("Instalá una voz en Ajustes de Android, Idioma y entrada, Salida de texto a voz.").setPositiveButton("Entendido",null).show();return;}String[] names=new String[choices.size()];for(int i=0;i<choices.size();i++)names[i]=choices.get(i).getLocale().getDisplayCountry(new Locale("es","AR"))+" · "+choices.get(i).getName();new AlertDialog.Builder(this).setTitle("Elegí una voz local").setItems(names,(d,i)->{android.speech.tts.Voice v=choices.get(i);if(voice.setVoice(v)==TextToSpeech.SUCCESS){p.edit().putString("preferredVoice",v.getName()).apply();say("¡Hola! Soy Lili. Ja, ja. ¡Qué lindo verte! ¿Jugamos?");}}).setNegativeButton("Cerrar",null).show();}
+ void voiceOptions(){if(!ready){Toast.makeText(this,"La voz aún no está preparada",Toast.LENGTH_SHORT).show();return;}ArrayList<android.speech.tts.Voice> choices=new ArrayList<>();for(android.speech.tts.Voice v:voice.getVoices())if(!v.isNetworkConnectionRequired()&&"es".equals(v.getLocale().getLanguage())&&!v.getFeatures().contains("notInstalled"))choices.add(v);choices.sort((a,b)->Integer.compare(b.getQuality(),a.getQuality()));if(choices.isEmpty()){new AlertDialog.Builder(this).setTitle("No hay voces locales en español").setMessage("Instalá una voz en Ajustes de Android, Idioma y entrada, Salida de texto a voz.").setPositiveButton("Entendido",null).show();return;}String[] names=new String[choices.size()];for(int i=0;i<choices.size();i++)names[i]=choices.get(i).getLocale().getDisplayCountry(new Locale("es","AR"))+" · "+choices.get(i).getName();new AlertDialog.Builder(this).setTitle("Elegí una voz local").setItems(names,(d,i)->{android.speech.tts.Voice v=choices.get(i);if(voice.setVoice(v)==TextToSpeech.SUCCESS){p.edit().putString("preferredVoice",v.getName()).apply();previewVoice();}}).setNegativeButton("Cerrar",null).show();}
 
+ void previewVoice(){if(ready&&voice.getVoice()!=null&&!voice.getVoice().isNetworkConnectionRequired()){voice.setSpeechRate(p.getFloat("chatRate",1.10f));voice.setPitch(1.03f);voice.speak("¡Hola! Soy Lili. ¡Qué lindo verte! ¿Qué hacemos hoy?",TextToSpeech.QUEUE_FLUSH,null,"preview");}}
+ void chooseSpeed(){String[] choices={"Tranquila","Natural","Ágil"};float[] rates={1.00f,1.10f,1.23f};new AlertDialog.Builder(this).setTitle("Velocidad de conversación").setItems(choices,(d,i)->{p.edit().putFloat("chatRate",rates[i]).apply();previewVoice();}).setNegativeButton("Cerrar",null).show();}
  // Voice conversation stays entirely on-device in child mode.
- boolean converseOpen=false,converseAdult=false,listening=false,thinking=false,continuous=false;
+ boolean converseOpen=false,converseAdult=false,listening=false,thinking=false,continuous=true,sessionActive=false,speakingTurn=false; int utteranceSerial=0,silenceRetries=0;
  int conversationGeneration=0; boolean askingMicPermission=false;
  android.speech.SpeechRecognizer recognizer;
  TextView dialogue,status,micTile;
@@ -141,40 +143,53 @@ public class MainActivity extends Activity {
  String topic="",lastSpoken="";
  ArrayList<org.json.JSONObject> turns=new ArrayList<>();
  void stopRecognition(){if(recognizer!=null){android.speech.SpeechRecognizer old=recognizer;recognizer=null;try{old.cancel();old.destroy();}catch(Exception ignored){}}listening=false;}
- void stopConversation(){if(!converseOpen)return;converseOpen=false;conversationGeneration++;continuous=false;stopRecognition();if(voice!=null)voice.stop();turns.clear();topic="";lastSpoken="";thinking=false;}
+ void stopConversation(){if(!converseOpen)return;converseOpen=false;conversationGeneration++;sessionActive=false;speakingTurn=false;utteranceSerial++;continuous=false;stopRecognition();if(voice!=null)voice.stop();turns.clear();topic="";lastSpoken="";thinking=false;}
  void talk(){conversationScreen(false);}
  void conversationScreen(boolean isAdult){
    game=true;screen(isAdult?"Charla de prueba · Adultos":"Hablar con Lili");
    if(!isAdult&&!startEducation())return;
-   converseOpen=true;converseAdult=isAdult;adultOpen=isAdult;
+   converseOpen=true;converseAdult=isAdult;adultOpen=isAdult;continuous=true;sessionActive=false;speakingTurn=false;silenceRetries=0;
    if(isAdult)label("Prueba con ejemplos ficticios. No uses datos reales de menores. El texto se envía al servidor.",16);
    else label("Soy Lili, una ranita virtual. Podemos hablar de juegos, animales y cuentos.",19);
    layout.addView(new Frog(),new LinearLayout.LayoutParams(-1,dp(150)));
    dialogue=label(isAdult?"Hola. ¿Qué conversación probamos?":localGreeting(),24);
-   status=label("Tocá el micrófono para hablar",17);
-   button("🎙  Hablar",()->listen());
-   button("⏹  Parar",()->{continuous=false;conversationGeneration++;thinking=false;stopRecognition();if(voice!=null)voice.stop();status.setText("Pausa. Tocá Hablar para continuar.");});
-   CheckBox auto=new CheckBox(this);auto.setText("Escuchar de nuevo después de responder");auto.setChecked(false);layout.addView(auto);auto.setOnCheckedChangeListener((v,c)->{continuous=c;if(!c){stopRecognition();status.setText("Tocá Hablar para continuar.");}});
+   status=label("Tocá Iniciar charla una sola vez",17);
+   button("🎙  Iniciar charla",()->{if(thinking)return;sessionActive=true;silenceRetries=0;speakingTurn=false;utteranceSerial++;listen();});
+   button("⏹  Parar",()->{sessionActive=false;speakingTurn=false;utteranceSerial++;conversationGeneration++;thinking=false;stopRecognition();if(voice!=null)voice.stop();status.setText("Pausa. Tocá Iniciar charla para continuar.");});
+   CheckBox auto=new CheckBox(this);auto.setText("Conversación automática");auto.setChecked(true);layout.addView(auto);auto.setOnCheckedChangeListener((v,c)->{continuous=c;if(!c){sessionActive=false;stopRecognition();status.setText("Modo manual. Tocá Iniciar charla para hablar.");}});
    conversationInput=new EditText(this);conversationInput.setHint("O escribí acá");conversationInput.setSingleLine(false);conversationInput.setMaxLines(3);conversationInput.setSaveEnabled(false);conversationInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(400)});layout.addView(conversationInput);
    button("Enviar",()->{String t=conversationInput.getText().toString().trim();conversationInput.setText("");if(!t.isEmpty()){stopRecognition();handleSpeech(t);}});
-   button("🔊 Repetir",()->{if(!lastSpoken.isEmpty())speakTurn(lastSpoken);});
+   button("🔊 Repetir",()->{if(!lastSpoken.isEmpty()){stopRecognition();speakTurn(lastSpoken);}});
    if(!isAdult)button("🧩 Jugar con palabras",()->{index=0;newWord();});
    button("Volver",()->home());
    speakTurn(isAdult?"Hola. ¿Qué conversación probamos?":localGreeting());
  }
+ void finishSpokenTurn(int serial,int generation){
+   if(!converseOpen||generation!=conversationGeneration||serial!=utteranceSerial||!speakingTurn)return;
+   speakingTurn=false;
+   status.setText("Tocá Iniciar charla para continuar.");
+   if(continuous&&sessionActive){
+     new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&serial==utteranceSerial&&continuous&&sessionActive&&!speakingTurn&&!thinking)listen();},220);
+   }
+ }
  void speakTurn(String response){
    if(!converseOpen)return;
-   lastSpoken=cleanDisplay(response);dialogue.setText(lastSpoken);
+   stopRecognition();lastSpoken=cleanDisplay(response);dialogue.setText(lastSpoken);
    status.setText("Lili habla…");
    String spoken=cleanSpeech(response);
-   if(!ready||spoken.isEmpty()||voice.getVoice()==null||voice.getVoice().isNetworkConnectionRequired()){status.setText("Tocá Hablar para continuar.");return;}
-   int generation=conversationGeneration;
+   if(!ready||spoken.isEmpty()||voice.getVoice()==null||voice.getVoice().isNetworkConnectionRequired()){sessionActive=false;status.setText("No hay voz local disponible. Tocá Iniciar charla para continuar.");return;}
+   int generation=conversationGeneration,serial=++utteranceSerial;
+   String utterance="conversation-"+serial;
+   speakingTurn=true;
+   voice.setSpeechRate(p.getFloat("chatRate",1.10f));voice.setPitch(1.03f);
    voice.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
      public void onStart(String id){}
-     public void onDone(String id){runOnUiThread(()->{if(!"conversation".equals(id)||!converseOpen||generation!=conversationGeneration)return;status.setText("Tocá Hablar para continuar.");if(continuous)listen();});}
-     public void onError(String id){runOnUiThread(()->{if(converseOpen&&generation==conversationGeneration)status.setText("No pude reproducir la voz.");});}
+     public void onDone(String id){if(utterance.equals(id))runOnUiThread(()->finishSpokenTurn(serial,generation));}
+     public void onError(String id){if(utterance.equals(id))runOnUiThread(()->{if(converseOpen&&generation==conversationGeneration&&serial==utteranceSerial){speakingTurn=false;sessionActive=false;status.setText("No pude reproducir la voz.");}});}
    });
-   if(voice.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"conversation")==TextToSpeech.ERROR)status.setText("No pude reproducir la voz.");
+   if(voice.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,utterance)==TextToSpeech.ERROR){speakingTurn=false;sessionActive=false;status.setText("No pude reproducir la voz.");return;}
+   // Watch for engines that fail to send onDone, but never open the mic while speech is active.
+   new Handler().postDelayed(new Runnable(){boolean heard=false;long start=SystemClock.elapsedRealtime();public void run(){if(!converseOpen||generation!=conversationGeneration||serial!=utteranceSerial||!speakingTurn)return;if(voice.isSpeaking())heard=true;else if(heard){finishSpokenTurn(serial,generation);return;}if(SystemClock.elapsedRealtime()-start>90000){speakingTurn=false;sessionActive=false;status.setText("La voz tardó demasiado. Tocá Iniciar charla para continuar.");return;}new Handler().postDelayed(this,200);}},200);
  }
  Intent speechIntent(String locale){
    Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -185,8 +200,8 @@ public class MainActivity extends Activity {
    return i;
  }
  void listen(){
-   if(!converseOpen||listening||thinking)return;
-   if(android.os.Build.VERSION.SDK_INT<31||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){status.setText("Esta tablet no ofrece reconocimiento de voz local. Podés escribir; un adulto puede revisar la instalación de voz.");continuous=false;return;}
+   if(!converseOpen||listening||thinking||speakingTurn||!sessionActive)return;
+   if(android.os.Build.VERSION.SDK_INT<31||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){status.setText("Esta tablet no ofrece reconocimiento de voz local. Podés escribir; un adulto puede revisar la instalación de voz.");sessionActive=false;return;}
    if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){askingMicPermission=true;requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},71);return;}
    if(voice!=null)voice.stop();
    stopRecognition();
@@ -197,8 +212,8 @@ public class MainActivity extends Activity {
    beginListening(new ArrayList<>(langs),0);
  }
  void beginListening(ArrayList<String> langs,int index){
-   if(!converseOpen||thinking)return;
-   if(index>=langs.size()){continuous=false;status.setText("No hay un modelo de reconocimiento local en español disponible. Pedile a un adulto que instale el idioma del micrófono.");return;}
+   if(!converseOpen||thinking||!sessionActive)return;
+   if(index>=langs.size()){sessionActive=false;status.setText("No hay un modelo de reconocimiento local en español disponible. Pedile a un adulto que instale el idioma del micrófono.");return;}
    String lang=langs.get(index);int generation=conversationGeneration;
    try{
      android.speech.SpeechRecognizer r=android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this);recognizer=r;
@@ -210,17 +225,18 @@ public class MainActivity extends Activity {
          if(!active())return;stopRecognition();
          if(code==android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||code==android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){
            status.setText("Buscando otro español compatible…");
-           new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&recognizer==null&&!thinking)beginListening(langs,index+1);},350);return;
+           new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&recognizer==null&&!thinking&&sessionActive)beginListening(langs,index+1);},350);return;
          }
-         continuous=false;
+         if((code==android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT||code==android.speech.SpeechRecognizer.ERROR_NO_MATCH)&&continuous&&sessionActive&&silenceRetries<2){silenceRetries++;status.setText("Te escucho…");new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&sessionActive&&recognizer==null&&!thinking)beginListening(langs,index);},450);return;}
+         sessionActive=false;
          if(code==android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)status.setText("Revisá el permiso de micrófono de Lili.");
          else status.setText("No pude escucharte. Probá otra vez o escribí. ("+code+")");
        }
-       public void onResults(Bundle b){if(!active())return;ArrayList<String> got=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);stopRecognition();if(got==null||got.isEmpty()){continuous=false;status.setText("No escuché una frase. Probá otra vez.");return;}p.edit().putString("recognitionLanguage",lang).apply();handleSpeech(got.get(0));}
+       public void onResults(Bundle b){if(!active())return;ArrayList<String> got=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);stopRecognition();if(got==null||got.isEmpty()){sessionActive=false;status.setText("No escuché una frase. Tocá Iniciar charla.");return;}silenceRetries=0;p.edit().putString("recognitionLanguage",lang).apply();handleSpeech(got.get(0));}
        public void onPartialResults(Bundle b){}public void onEvent(int e,Bundle b){}
      });
      listening=true;status.setText("Preparando micrófono…");r.startListening(speechIntent(lang));
-   }catch(Exception ex){stopRecognition();continuous=false;status.setText("No hay voz local disponible. Podés escribir.");}
+   }catch(Exception ex){stopRecognition();sessionActive=false;status.setText("No hay voz local disponible. Podés escribir.");}
  }
  void installSpeechLanguage(){
    if(android.os.Build.VERSION.SDK_INT<33||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
@@ -251,7 +267,7 @@ public class MainActivity extends Activity {
  String localReply(String raw){
    String t=normalize(raw);
    if(containsAny(t,"miedo","triste","dolor","lastimo","ayuda","asustada","lloro","llorar","pega","lastimaron","secreto")){topic="";return "Si algo te preocupa o te hace sentir mal, buscá a mamá, papá o un adulto de confianza. Podés hablar con ellos.";}
-   if(containsAny(t,"chau","adios","hasta luego","no quiero")){continuous=false;return "¡Hasta luego! Cuando quieras, podemos volver a jugar.";}
+   if(containsAny(t,"chau","adios","hasta luego","no quiero")){sessionActive=false;return "¡Hasta luego! Cuando quieras, podemos volver a jugar.";}
    if(containsAny(t,"como me llamo","sabes mi nombre")){String name=p.getString("localNickname","");return name.isEmpty()?"Todavía no tengo un apodo guardado. Un adulto puede configurarlo.":"Te llamo "+name+". Lo guardamos solamente en esta tablet.";}if(containsAny(t,"sos real","quien sos","como te llamas","sos humana"))return "Soy Lili, una ranita virtual. Soy un programa que puede hablar y jugar, no una persona.";
    if(containsAny(t,"chiste","reir","risa","jaja","ja ja")){topic="chiste";return "¡Ja, ja! ¿Qué le dijo una rana a otra? ¡Vamos a dar un saltito! ¿Querés un cuento?";}
    if(containsAny(t,"cuento","historia","cuentame")){topic="cuento";p.edit().putString("lastTopic","cuento").apply();return "Había una ranita que encontró una hoja enorme. La usó como barco y navegó por un charquito. ¿Qué animal encontró después: un pato o un gato?";}
@@ -267,12 +283,12 @@ public class MainActivity extends Activity {
  }
  void requestConversation(String t){
    String url=p.getString("aiSavedUrl","");String token;
-   try{if(!validAiUrl(url))throw new Exception();javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");c.init(javax.crypto.Cipher.DECRYPT_MODE,connectionKey(false),new javax.crypto.spec.GCMParameterSpec(128,android.util.Base64.decode(p.getString("aiSavedIv",""),2)));c.updateAAD(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));token=new String(c.doFinal(android.util.Base64.decode(p.getString("aiSavedToken",""),2)),java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){status.setText("Guardá primero la conexión en Prueba de IA.");continuous=false;return;}
+   try{if(!validAiUrl(url))throw new Exception();javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");c.init(javax.crypto.Cipher.DECRYPT_MODE,connectionKey(false),new javax.crypto.spec.GCMParameterSpec(128,android.util.Base64.decode(p.getString("aiSavedIv",""),2)));c.updateAAD(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));token=new String(c.doFinal(android.util.Base64.decode(p.getString("aiSavedToken",""),2)),java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){status.setText("Guardá primero la conexión en Prueba de IA.");sessionActive=false;return;}
    try{org.json.JSONObject user=new org.json.JSONObject().put("role","user").put("content",t);org.json.JSONArray history=new org.json.JSONArray();int from=Math.max(0,turns.size()-6);for(int k=from;k<turns.size();k++)history.put(turns.get(k));history.put(user);
      String data=new org.json.JSONObject().put("token",token).put("messages",history).toString();
      int generation=conversationGeneration;thinking=true;status.setText("Lili está pensando…");
      new Thread(()->{String response="";String error="";javax.net.ssl.HttpsURLConnection c=null;try{c=(javax.net.ssl.HttpsURLConnection)new java.net.URL(url.replaceAll("/$","")+"/chat").openConnection();c.setInstanceFollowRedirects(false);c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(45000);c.setRequestProperty("Content-Type","application/json; charset=UTF-8");byte[] bytes=data.getBytes(java.nio.charset.StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);try(java.io.OutputStream out=c.getOutputStream()){out.write(bytes);}int code=c.getResponseCode();if(code!=200){error="El servidor todavía no respondió al chat ("+code+").";}else{try(java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream()){byte[] b=new byte[1024];int n;while((n=in.read(b))!=-1){if(buf.size()+n>16000)throw new Exception();buf.write(b,0,n);}response=new org.json.JSONObject(buf.toString("UTF-8")).getString("reply");}}}catch(Exception ex){error="No se pudo conectar al chat. Revisá el código del servidor.";}finally{if(c!=null)c.disconnect();}
-       final String reply=response,err=error;runOnUiThread(()->{if(!converseOpen||!converseAdult||generation!=conversationGeneration||isDestroyed())return;thinking=false;if(!err.isEmpty()||reply.isEmpty()){continuous=false;status.setText(err.isEmpty()?"La respuesta está vacía.":err);return;}try{turns.add(user);turns.add(new org.json.JSONObject().put("role","assistant").put("content",reply));while(turns.size()>6)turns.remove(0);}catch(Exception ignored){}speakTurn(reply);});
+       final String reply=response,err=error;runOnUiThread(()->{if(!converseOpen||!converseAdult||generation!=conversationGeneration||isDestroyed())return;thinking=false;if(!err.isEmpty()||reply.isEmpty()){sessionActive=false;status.setText(err.isEmpty()?"La respuesta está vacía.":err);return;}try{turns.add(user);turns.add(new org.json.JSONObject().put("role","assistant").put("content",reply));while(turns.size()>6)turns.remove(0);}catch(Exception ignored){}speakTurn(reply);});
      }).start();
    }catch(Exception e){thinking=false;status.setText("No pude preparar la consulta.");}
  }
@@ -295,7 +311,7 @@ public class MainActivity extends Activity {
  boolean startEducation(){educationScreen=true;if(eduRemaining()<=0){educationScreen=false;screen("Hora de descansar");label("Terminaste tu tiempo de juegos por hoy. ¡Mañana seguimos!",22);button("Volver",()->home());say("¡Muy bien por todo lo que aprendiste! Ahora es hora de descansar. Mañana seguimos.");return false;}educationActive=true;eduStart=android.os.SystemClock.elapsedRealtime();eduClock=null;eduTick=new Runnable(){public void run(){if(!educationActive)return;long left=eduRemaining();if(left<=0){endEducation();startEducation();return;}eduHandler.postDelayed(this,1000);}};eduHandler.postDelayed(eduTick,1000);return true;}
  void editEducationLimit(){EditText e=new EditText(this);e.setInputType(2);e.setText(String.valueOf(p.getInt("educationMinutes",240)));AlertDialog d=new AlertDialog.Builder(this).setTitle("Minutos educativos diarios").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{try{int m=Integer.parseInt(e.getText().toString());if(m<0||m>720)throw new Exception();p.edit().putInt("educationMinutes",m).commit();d.dismiss();adult();}catch(Exception ex){e.setError("Ingresá entre 0 y 720 minutos");}}));d.show();}
  void parent(){if(!p.contains("pin"))return;EditText e=new EditText(this);e.setInputType(18);AlertDialog d=new AlertDialog.Builder(this).setTitle("Código de adultos").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Entrar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{if(!hash(e.getText().toString()).equals(p.getString("pin",""))){e.setError("Código incorrecto");return;}d.dismiss();adult();}));d.show();}
- void adult(){screen("Panel parental");adultOpen=true;label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("Borrar progreso local",()->new AlertDialog.Builder(this).setTitle("¿Borrar las palabras recordadas?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,x)->{p.edit().remove("learnedWords").remove("lastWord").remove("lastTopic").apply();adult();}).show());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("🎙 Instalar idioma del micrófono",()->installSpeechLanguage());button("🐸 Probar IA (solo adultos)",()->aiTest());button("🎙 Charla IA de prueba (adultos)",()->conversationScreen(true));resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite educativo diario: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
+ void adult(){screen("Panel parental");adultOpen=true;label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("Borrar progreso local",()->new AlertDialog.Builder(this).setTitle("¿Borrar las palabras recordadas?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,x)->{p.edit().remove("learnedWords").remove("lastWord").remove("lastTopic").apply();adult();}).show());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("Velocidad de la voz",()->chooseSpeed());button("🎙 Instalar idioma del micrófono",()->installSpeechLanguage());button("🐸 Probar IA (solo adultos)",()->aiTest());button("🎙 Charla IA de prueba (adultos)",()->conversationScreen(true));resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite educativo diario: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
  @Override public void onBackPressed(){if(game)home();else parent();}
  @Override protected void onPause(){if(!askingMicPermission&&(aiTestOpen||adultOpen||converseOpen)){stopConversation();closeAiTest();home();if(voice!=null)voice.stop();}endEducation();super.onPause();}
  @Override protected void onDestroy(){stopConversation();closeAiTest();endEducation();if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
