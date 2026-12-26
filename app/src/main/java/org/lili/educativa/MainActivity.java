@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
  void button(String s,Runnable r){tile(layout,s,0xffe5d5fa,62,r);}
  String hash(String s){try{byte[] d=MessageDigest.getInstance("SHA-256").digest((p.getString("salt","")+s).getBytes("UTF-8"));return android.util.Base64.encodeToString(d,2);}catch(Exception e){throw new IllegalStateException(e);}}
  void setup(){screen("Lili · uso personal adulto");label("Esta edición es exclusivamente para adultos. La charla libre envía texto a OpenAI. No la uses para conversaciones de menores.",18);label("Elegí un PIN de seis dígitos para proteger los horarios y ajustes.",18);EditText e=new EditText(this);e.setInputType(18);layout.addView(e);button("Guardar código",()->{String s=e.getText().toString();if(!s.matches("[0-9]{6}")){e.setError("Seis dígitos");return;}p.edit().putString("salt",UUID.randomUUID().toString()).apply();p.edit().putString("pin",hash(s)).apply();home();});}
- void home(){game=false;screen("Lili ✨");label("Uso personal adulto · ¡Qué lindo verte!",20);LinearLayout root=new LinearLayout(this);boolean wide=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;root.setOrientation(wide?0:1);layout.addView(root,new LinearLayout.LayoutParams(-1,-2));LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.setGravity(17);left.setPadding(dp(12),dp(12),dp(12),dp(12));left.setBackground(rounded(0xffddf2cf));LinearLayout.LayoutParams a=wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,-2);a.setMargins(dp(5),dp(5),dp(5),dp(5));root.addView(left,a);Frog frog=new Frog();left.addView(frog,new LinearLayout.LayoutParams(-1,dp(wide?165:180)));frog.setContentDescription("Ranita Lili");frog.setOnClickListener(v->talk());tile(left,"🎙  Hablar con Lili",0xffbfe4a7,64,()->talk());LinearLayout right=new LinearLayout(this);right.setOrientation(1);root.addView(right,wide?new LinearLayout.LayoutParams(0,-2,1.35f):new LinearLayout.LayoutParams(-1,-2));tile(right,"🧩   Fábrica de palabras",0xffdce5ff,72,()->{index=0;newWord();});tile(right,"🔤   Escuchar sílabas",0xffffebc0,72,()->syllables());tile(right,"📺   Mis videos",0xffffddd8,72,()->video());tile(right,"🔒   Horarios y ajustes",0xffe8d8fc,64,()->parent());}
+ void home(){game=false;screen("Lili ✨");label("Uso personal adulto · ¡Qué lindo verte!",20);LinearLayout root=new LinearLayout(this);boolean wide=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;root.setOrientation(wide?0:1);layout.addView(root,new LinearLayout.LayoutParams(-1,-2));LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.setGravity(17);left.setPadding(dp(12),dp(12),dp(12),dp(12));left.setBackground(rounded(0xffddf2cf));LinearLayout.LayoutParams a=wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,-2);a.setMargins(dp(5),dp(5),dp(5),dp(5));root.addView(left,a);Frog frog=new Frog();left.addView(frog,new LinearLayout.LayoutParams(-1,dp(wide?165:180)));frog.setContentDescription("Ranita Lili");frog.setOnClickListener(v->talk());tile(left,"🎙  Hablar con Lili",0xffbfe4a7,64,()->talk());LinearLayout right=new LinearLayout(this);right.setOrientation(1);root.addView(right,wide?new LinearLayout.LayoutParams(0,-2,1.35f):new LinearLayout.LayoutParams(-1,-2));tile(right,"🧩   Juegos de lectura",0xffdce5ff,72,()->learningMenu(false));tile(right,"🔢   Juegos de números",0xffffebc0,72,()->learningMenu(true));tile(right,"📺   Mis videos",0xffffddd8,72,()->video());tile(right,"🔒   Horarios y ajustes",0xffe8d8fc,64,()->parent());}
   
 
  // This mode sends only hard-coded anonymous educational requests. No microphone, free text, local profile or history is attached.
@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
  }
  void aiTest(){
    game=true;screen("Conexión OpenAI");
-   aiTestOpen=true;
+   adultOpen=true;aiTestOpen=true;
    label("Configurá tu conexión una sola vez. Uso exclusivamente adulto. No ingreses datos de menores.",17);
    EditText endpoint=new EditText(this);
    endpoint.setHint("https://…workers.dev");
@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
    button("📚 Cuento",()->requestAi(endpoint,result,"cuento"));
    button("🧩 Juego de palabras",()->requestAi(endpoint,result,"palabras"));
    button("🔊 Repetir respuesta",()->{if(result.getTag() instanceof String)say((String)result.getTag());});button("Ir a charla",()->{if(p.getString("aiSavedUrl","").isEmpty()){Toast.makeText(this,"Guardá la conexión primero",Toast.LENGTH_SHORT).show();return;}talk();});
-   button("Volver",()->home());
+   button("Volver a horarios y ajustes",()->adult());
  }
  void requestAi(EditText endpoint,TextView result,String scenario){
    if(!aiTestOpen||aiBusy||aiToken==null)return;
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
   // Only predefined educational events and explicit non-sensitive interests are retained.
  boolean memoryEnabled(){return p.getBoolean("memoryEnabled",true);}
  String activityText(String k){
-   switch(k){case "animales":return "hablamos de animales";case "cuento":return "inventamos un cuento";case "chiste":return "contamos un chiste";case "palabras":return "jugamos con palabras";case "silabas":return "practicamos sílabas";case "dinosaurios":return "hablamos de dinosaurios";case "espacio":return "exploramos el espacio";case "colores":return "jugamos con colores";case "comida":return "hablamos de comidas";case "adivinanza":return "jugamos a las adivinanzas";case "escuela":return "hablamos de aprender";case "numeros":return "jugamos con números";case "gato":return "hablamos de gatos";case "perro":return "hablamos de perros";case "pato":return "hablamos de patos";case "rana":return "hablamos de ranas";case "word:GATO":return "armamos la palabra GATO";case "word:SAPO":return "armamos la palabra SAPO";case "word:PATO":return "armamos la palabra PATO";case "word:TOMATE":return "armamos la palabra TOMATE";case "word:BANANA":return "armamos la palabra BANANA";default:return "";}
+   switch(k){case "animales":return "hablamos de animales";case "cuento":return "inventamos un cuento";case "chiste":return "contamos un chiste";case "palabras":return "jugamos con palabras";case "silabas":return "practicamos sílabas";case "dinosaurios":return "hablamos de dinosaurios";case "espacio":return "exploramos el espacio";case "colores":return "jugamos con colores";case "comida":return "hablamos de comidas";case "adivinanza":return "jugamos a las adivinanzas";case "escuela":return "hablamos de aprender";case "numeros":return "jugamos con números";case "quiz:initial":return "reconocimos letras iniciales";case "quiz:read":return "leímos palabras";case "quiz:syllable":return "completamos sílabas";case "quiz:count":return "contamos objetos";case "quiz:sequence":return "ordenamos números";case "quiz:add":return "practicamos sumas";case "quiz:compare":return "comparamos números";case "quiz:subtract":return "practicamos restas";case "gato":return "hablamos de gatos";case "perro":return "hablamos de perros";case "pato":return "hablamos de patos";case "rana":return "hablamos de ranas";case "word:GATO":return "armamos la palabra GATO";case "word:SAPO":return "armamos la palabra SAPO";case "word:PATO":return "armamos la palabra PATO";case "word:TOMATE":return "armamos la palabra TOMATE";case "word:BANANA":return "armamos la palabra BANANA";default:return "";}
  }
  org.json.JSONArray recentActivities(){
    org.json.JSONArray out=new org.json.JSONArray();
@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
  }
  void memoryPanel(){
    screen("Memoria y privacidad");adultOpen=true;
-   label("Lili guarda solamente actividades educativas, palabras y gustos elegidos. No guarda grabaciones, conversaciones completas ni información sensible. La charla infantil no usa el servidor.",17);
+   label("Lili guarda solamente actividades educativas, palabras y gustos elegidos. No guarda grabaciones, conversaciones completas ni información sensible. La charla de esta edición de prueba adulta envía texto al servidor. Los juegos funcionan localmente.",17);
    CheckBox box=new CheckBox(this);box.setText("Recordar actividades y gustos");box.setChecked(memoryEnabled());layout.addView(box);
    box.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean("memoryEnabled",on).apply();if(!on)clearMemory(false);memoryPanel();});
    String f=memoryEnabled()?favoriteLabel(p.getString("favoriteTopic","")):"";label(f.isEmpty()?"Gusto guardado: ninguno":"Gusto guardado: "+f,18);
@@ -242,7 +242,7 @@ public class MainActivity extends Activity {
  ArrayList<org.json.JSONObject> turns=new ArrayList<>();
  void stopRecognition(){if(recognizer!=null){android.speech.SpeechRecognizer old=recognizer;recognizer=null;try{old.cancel();old.destroy();}catch(Exception ignored){}}listening=false;}
  void stopConversation(){if(!converseOpen)return;converseOpen=false;conversationGeneration++;sessionActive=false;speakingTurn=false;utteranceSerial++;continuous=false;stopRecognition();if(voice!=null)voice.stop();turns.clear();topic="";lastSpoken="";thinking=false;}
- void talk(){if(p.getString("aiSavedUrl","").isEmpty()){parent(()->aiTest());return;}conversationScreen(true);}
+ void talk(){if(p.getString("aiSavedUrl","").isEmpty()){new AlertDialog.Builder(this).setTitle("La charla necesita conexión").setMessage("Configurá la conexión en Horarios y ajustes, con tu PIN. Mientras tanto podés jugar sin internet.").setPositiveButton("Entendido",null).show();return;}conversationScreen(true);}
  void conversationScreen(boolean isAdult){
    game=true;screen("Hablar con Lili");
    if(!startEducation())return;
@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
  }
  void requestConversation(String t){
    String url=p.getString("aiSavedUrl","");String token;
-   try{if(!validAiUrl(url))throw new Exception();javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");c.init(javax.crypto.Cipher.DECRYPT_MODE,connectionKey(false),new javax.crypto.spec.GCMParameterSpec(128,android.util.Base64.decode(p.getString("aiSavedIv",""),2)));c.updateAAD(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));token=new String(c.doFinal(android.util.Base64.decode(p.getString("aiSavedToken",""),2)),java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){status.setText("Guardá primero la conexión en Prueba de IA.");sessionActive=false;return;}
+   try{if(!validAiUrl(url))throw new Exception();javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");c.init(javax.crypto.Cipher.DECRYPT_MODE,connectionKey(false),new javax.crypto.spec.GCMParameterSpec(128,android.util.Base64.decode(p.getString("aiSavedIv",""),2)));c.updateAAD(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));token=new String(c.doFinal(android.util.Base64.decode(p.getString("aiSavedToken",""),2)),java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){status.setText("Revisá la conexión en Horarios y ajustes.");sessionActive=false;return;}
    try{org.json.JSONObject user=new org.json.JSONObject().put("role","user").put("content",t);org.json.JSONArray history=new org.json.JSONArray();int from=Math.max(0,turns.size()-6);for(int k=from;k<turns.size();k++)history.put(turns.get(k));history.put(user);
      String data=new org.json.JSONObject().put("token",token).put("messages",history).toString();
      int generation=conversationGeneration;thinking=true;status.setText("Lili está pensando…");
@@ -404,9 +404,76 @@ public class MainActivity extends Activity {
    }catch(Exception e){thinking=false;status.setText("No pude preparar la consulta.");}
  }
  class Frog extends View{android.graphics.Paint paint=new android.graphics.Paint(3);Frog(){super(MainActivity.this);}void oval(android.graphics.Canvas c,float x,float y,float rx,float ry,int col){paint.setColor(col);c.drawOval(x-rx,y-ry,x+rx,y+ry,paint);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float scale=Math.min(getWidth()/200f,getHeight()/170f);c.save();c.translate((getWidth()-200*scale)/2,(getHeight()-170*scale)/2);c.scale(scale,scale);oval(c,100,82,73,73,0xffc9e9b7);oval(c,100,146,54,7,0xffaed39b);oval(c,100,116,42,34,0xff78b95c);oval(c,100,124,27,23,0xffdbefab);oval(c,65,137,21,11,0xff68a950);oval(c,135,137,21,11,0xff68a950);oval(c,63,48,24,24,0xff81c466);oval(c,137,48,24,24,0xff81c466);oval(c,100,78,65,45,0xff81c466);boolean blink=SystemClock.uptimeMillis()%4800<140;for(int x:new int[]{63,137}){if(blink){oval(c,x,48,16,2,0xff263f35);}else{oval(c,x,48,16,19,0xfffffff4);oval(c,x+3,51,8,12,0xff263f35);oval(c,x+6,46,4,4,0xffffffff);}}oval(c,55,86,11,6,0xfff4b6ad);oval(c,145,86,11,6,0xfff4b6ad);boolean talking=ready&&voice!=null&&voice.isSpeaking();float mouth=talking?(float)(8+4*Math.sin(SystemClock.uptimeMillis()/75.0)):6;oval(c,100,96,18,mouth,0xff395a39);oval(c,100,99,10,Math.max(2,mouth/3),0xffe99dad);c.restore();if(isAttachedToWindow())postInvalidateDelayed(90);}}
- void syllables(){game=true;screen("Escuchá las sílabas");if(!startEducation())return;rememberActivity("silabas");for(String s:new String[]{"MA","ME","MI","MO","MU","PA","PE","PI","PO","PU","SA","SE","SI","SO","SU"})button(s,()->say(s));button("Volver",()->home());say("¡Vamos! Tocá una sílaba y escuchá cómo suena.");}
+ final Random quizRandom=new Random();
+ String quizMode=""; int quizLevel=1,quizSolved=0,quizStreak=0;
+ boolean quizAnswered=false;
+ static final String[][] READ_ITEMS={
+ {"🐱","GATO","GA","TO"},{"🐸","SAPO","SA","PO"},{"🦆","PATO","PA","TO"},{"☀️","SOL","SOL",""},{"🌙","LUNA","LU","NA"},{"🏠","CASA","CA","SA"},{"🐻","OSO","O","SO"},{"🍎","MANZANA","MAN","ZANA"},{"🐟","PEZ","PEZ",""},{"✋","MANO","MA","NO"},{"🦋","MARIPOSA","MA","RIPOSA"},{"🍌","BANANA","BA","NANA"},{"🌸","FLOR","FLOR",""},{"🚗","AUTO","AU","TO"},{"🥛","LECHE","LE","CHE"},{"🐺","LOBO","LO","BO"},{"🦁","LEÓN","LE","ÓN"},{"🍐","PERA","PE","RA"},{"🦭","FOCA","FO","CA"},{"🪁","COMETA","CO","META"}
+ };
+ String quizTitle(String mode){switch(mode){case "initial":return "Letra inicial";case "read":return "Leo palabras";case "syllable":return "Completá la palabra";case "count":return "Contar objetos";case "sequence":return "Número que falta";case "add":return "Sumas con dibujos";case "subtract":return "Restas";default:return "Mayor y menor";}}
+ void learningMenu(boolean numbers){
+   game=true;screen(numbers?"Juegos de números":"Juegos de lectura");if(!startEducation())return;
+   label("Elegí un juego. ¡Vamos a aprender a tu ritmo!",21);
+   if(numbers){
+     tile(layout,"🐸   Contar objetos",0xffddf2cf,66,()->beginQuiz("count"));
+     tile(layout,"🔢   Número que falta",0xffdce5ff,66,()->beginQuiz("sequence"));
+     tile(layout,"➕   Sumas con dibujos",0xffffebc0,66,()->beginQuiz("add"));
+     tile(layout,"➖   Restas",0xffffddd8,66,()->beginQuiz("subtract"));
+     tile(layout,"⚖   Mayor y menor",0xffe8d8fc,66,()->beginQuiz("compare"));
+   }else{
+     tile(layout,"🔤   Letra inicial",0xffddf2cf,66,()->beginQuiz("initial"));
+     tile(layout,"📖   Leo palabras",0xffdce5ff,66,()->beginQuiz("read"));
+     tile(layout,"🧩   Completá la palabra",0xffffebc0,66,()->beginQuiz("syllable"));
+     tile(layout,"🧩   Fábrica de palabras",0xffffddd8,66,()->{index=0;newWord();});
+     tile(layout,"🔊   Escuchar sílabas",0xffe8d8fc,66,()->syllables());
+   }
+   button("Volver",()->home());
+ }
+ boolean numberQuiz(){return Arrays.asList("count","sequence","add","subtract","compare").contains(quizMode);}
+ void beginQuiz(String mode){quizMode=mode;quizSolved=0;quizStreak=0;game=true;screen(quizTitle(mode));if(!startEducation())return;label("Elegí el nivel",25);
+   button("🌱  Nivel 1 · empezar",()->{quizLevel=1;quizRound();});
+   button("⭐  Nivel 2 · practicar",()->{quizLevel=2;quizRound();});
+   button("🌈  Nivel 3 · desafío",()->{quizLevel=3;quizRound();});
+   button("Volver a juegos",()->learningMenu(numberQuiz()));
+ }
+ String objects(String symbol,int n){StringBuilder b=new StringBuilder();for(int i=0;i<n;i++){if(i>0)b.append(i%5==0?"\n":" ");b.append(symbol);}return b.toString();}
+ int rnd(int max){return quizRandom.nextInt(max);}
+ ArrayList<String> choices(String correct,Collection<String> pool){LinkedHashSet<String> unique=new LinkedHashSet<>(pool);unique.remove(correct);ArrayList<String> rest=new ArrayList<>(unique);Collections.shuffle(rest,quizRandom);ArrayList<String> options=new ArrayList<>();options.add(correct);for(String v:rest){if(options.size()>=(quizLevel==1?3:4))break;options.add(v);}Collections.shuffle(options,quizRandom);return options;}
+ ArrayList<String> numberChoices(int correct,int max){ArrayList<String> pool=new ArrayList<>();for(int i=Math.max(0,correct-4);i<=Math.min(max,correct+4);i++)pool.add(String.valueOf(i));return choices(String.valueOf(correct),pool);}
+ String[] lastReadingItem=null;
+ void quizRound(){
+   game=true;screen(quizTitle(quizMode));if(!startEducation())return;quizAnswered=false;
+   label("Nivel "+quizLevel+"  ·  "+quizSolved+" resueltos",18);
+   String prompt="",visual="",correct="",spoken="",hint=""; ArrayList<String> options=new ArrayList<>();
+   if(!numberQuiz()){
+     String[] item;do{item=READ_ITEMS[rnd(READ_ITEMS.length)];}while(item==lastReadingItem||(quizMode.equals("syllable")&&item[3].isEmpty()));lastReadingItem=item;
+     visual=item[0];spoken=item[1];ArrayList<String> pool=new ArrayList<>();
+     if(quizMode.equals("initial")){prompt="¿Con qué letra empieza?";correct=item[1].substring(0,1);for(String[] v:READ_ITEMS)pool.add(v[1].substring(0,1));if(quizLevel>1)pool.addAll(Arrays.asList("B","D","P","M","N","V"));hint="Escuchá el comienzo de la palabra.";}
+     else if(quizMode.equals("read")){prompt="¿Qué palabra corresponde al dibujo?";correct=item[1];for(String[] v:READ_ITEMS)if(quizLevel==1||(quizLevel==2&&Math.abs(v[1].length()-correct.length())<=2)||(quizLevel==3&&(v[1].startsWith(correct.substring(0,1))||Math.abs(v[1].length()-correct.length())<=1)))pool.add(v[1]);hint="Escuchá la palabra y mirá las letras.";}
+     else {boolean first=quizLevel==1||item[1].equals("MANZANA")||item[1].equals("MARIPOSA")||item[1].equals("BANANA")||item[1].equals("COMETA")||quizRandom.nextBoolean();prompt="Elegí la parte que falta";visual+="\n"+(first?"___ "+item[3]:item[2]+" ___");correct=item[first?2:3];for(String[] v:READ_ITEMS)if(!v[3].isEmpty()&&(first||!Arrays.asList("MANZANA","MARIPOSA","BANANA","COMETA").contains(v[1])))pool.add(v[first?2:3]);hint="Decí la palabra despacito, por partes.";}
+     options=choices(correct,pool);
+   }else{
+     int max=quizLevel==1?5:quizLevel==2?10:20;
+     if(quizMode.equals("count")){int n=1+rnd(max);prompt="¿Cuántos hay?";visual=objects("🐸",n);correct=""+n;spoken=prompt;hint="Contá cada ranita una sola vez.";options=numberChoices(n,max+2);}
+     else if(quizMode.equals("sequence")){int step=quizLevel==3?2:1;int a=1+rnd(max);int n=a+step;prompt="¿Qué número falta?";visual=a+"   ·   ?   ·   "+(a+2*step);correct=""+n;spoken=prompt;hint=step==1?"Contá de uno en uno.":"Contá de dos en dos.";options=numberChoices(n,max+5);}
+     else if(quizMode.equals("add")){int a=1+rnd(max/2),b=1+rnd(max/2);prompt="¿Cuántas ranitas hay en total?";visual=objects("🐸",a)+"\n+ "+objects("🐸",b)+"\n"+a+" + "+b+" = ?";correct=""+(a+b);spoken=a+" más "+b;hint="Juntá los dos grupos y contá.";options=numberChoices(a+b,max+2);}
+     else if(quizMode.equals("subtract")){int a=2+rnd(max-1),b=1+rnd(a);prompt="¿Cuántas quedan?";visual=objects("🐸",a)+"\nSe van "+b+"\n"+a+" − "+b+" = ?";correct=""+(a-b);spoken=a+" menos "+b;hint="Quitá las que se van y contá las restantes.";options=numberChoices(a-b,max+2);}
+     else {int a=1+rnd(max),b;do{b=1+rnd(max);}while(b==a);boolean greater=quizRandom.nextBoolean();prompt=greater?"¿Cuál es el número mayor?":"¿Cuál es el número menor?";visual=quizLevel==1?objects("●",a)+"   |   "+objects("●",b):a+"   |   "+b;correct=""+(greater?Math.max(a,b):Math.min(a,b));spoken=prompt;hint=greater?"Buscá el que tiene más.":"Buscá el que tiene menos.";options.add(""+a);options.add(""+b);Collections.shuffle(options,quizRandom);}
+   }
+   label(prompt,26); TextView illustration=label(visual,visual.length()>40?29:44);illustration.setContentDescription(numberQuiz()?visual:spoken);
+   final String answer=correct,question=prompt,audio=spoken,clue=hint;
+   button("🔊 Escuchar",()->say(audio));TextView feedback=label("Elegí una respuesta",21);
+   LinearLayout grid=new LinearLayout(this);grid.setOrientation(1);layout.addView(grid);ArrayList<TextView> tiles=new ArrayList<>();
+   TextView next= new TextView(this);next.setVisibility(View.GONE);
+   for(int i=0;i<options.size();i+=2){LinearLayout row=new LinearLayout(this);row.setOrientation(0);grid.addView(row,new LinearLayout.LayoutParams(-1,-2));for(int j=i;j<Math.min(i+2,options.size());j++){final String option=options.get(j);TextView t=new TextView(this);t.setText(option);t.setTextSize(option.length()>7?24:34);t.setTypeface(null,1);t.setGravity(17);t.setTextColor(0xff4f3b6e);t.setBackground(rounded(0xffe5d5fa));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(84),1);lp.setMargins(dp(5),dp(5),dp(5),dp(5));row.addView(t,lp);tiles.add(t);t.setFocusable(true);t.setClickable(true);
+     t.setOnClickListener(v->{if(quizAnswered||!educationScreen)return;if(option.equals(answer)){quizAnswered=true;quizSolved++;quizStreak++;rememberActivity("quiz:"+quizMode);feedback.setText("¡Muy bien! "+answer);t.setBackground(rounded(0xffbfe4a7));for(TextView choice:tiles)choice.setEnabled(false);next.setVisibility(View.VISIBLE);say("¡Muy bien! "+answer);}else{quizStreak=0;feedback.setText("Probemos otra vez. "+clue);say("Probemos otra vez. "+clue);}});}}
+   next.setText("Siguiente");next.setTextSize(23);next.setTypeface(null,1);next.setGravity(17);next.setTextColor(0xff4f3b6e);next.setBackground(rounded(0xffbfe4a7));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(64));np.setMargins(dp(5),dp(8),dp(5),dp(5));layout.addView(next,np);next.setFocusable(true);next.setOnClickListener(v->{if(quizAnswered){if(numberQuiz()&&quizStreak>=5&&quizLevel<3){quizLevel++;quizStreak=0;}quizRound();}});
+   button("Cambiar nivel",()->beginQuiz(quizMode));button("Volver a juegos",()->learningMenu(numberQuiz()));
+   say(question);
+ }
+ void syllables(){game=true;screen("Escuchá las sílabas");if(!startEducation())return;rememberActivity("silabas");for(String s:new String[]{"MA","ME","MI","MO","MU","PA","PE","PI","PO","PU","SA","SE","SI","SO","SU","LA","LE","LI","LO","LU","TA","TE","TI","TO","TU","NA","NE","NI","NO","NU","FA","FE","FI","FO","FU"})button(s,()->say(s));button("Volver a juegos",()->learningMenu(false));say("¡Vamos! Tocá una sílaba y escuchá cómo suena.");}
  void newWord(){answer="";used=new boolean[words[index].length-2];word();if(educationScreen)say("Vamos a armar la palabra "+words[index][1]);}
- void word(){game=true;String[] w=words[index];screen("Fábrica de palabras");if(!startEducation())return;label(w[0],72);label(answer.isEmpty()?"__":answer,40);button("🔊 Escuchar palabra",()->say(w[1]));for(int i=2;i<w.length;i++){final int j=i-2;if(!used[j])button(w[i],()->{used[j]=true;answer+=w[j+2];if(answer.equals(w[1]))recordWord(w[1]);word();if(educationScreen)say(answer.equals(w[1])?"¡Lo lograste! "+w[1]:answer.length()>=w[1].length()?"Vamos a probar otra vez, despacito":w[j+2]);});}if(answer.equals(w[1]))button("Siguiente palabra",()->{index=(index+1)%words.length;newWord();});button("Intentar otra vez",()->newWord());button("Volver",()->home());}
+ void word(){game=true;String[] w=words[index];screen("Fábrica de palabras");if(!startEducation())return;label(w[0],72);label(answer.isEmpty()?"__":answer,40);button("🔊 Escuchar palabra",()->say(w[1]));for(int i=2;i<w.length;i++){final int j=i-2;if(!used[j])button(w[i],()->{used[j]=true;answer+=w[j+2];if(answer.equals(w[1]))recordWord(w[1]);word();if(educationScreen)say(answer.equals(w[1])?"¡Lo lograste! "+w[1]:answer.length()>=w[1].length()?"Vamos a probar otra vez, despacito":w[j+2]);});}if(answer.equals(w[1]))button("Siguiente palabra",()->{index=(index+1)%words.length;newWord();});button("Intentar otra vez",()->newWord());button("Volver a juegos",()->learningMenu(false));}
  android.os.Handler timer=new android.os.Handler(); Runnable tick; boolean watching=false; long deadline=0; static final String YT="com.google.android.apps.youtube.kids";
  String day(){return new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
  void resetDay(){if(!day().equals(p.getString("videoDay",""))){p.edit().putString("videoDay",day()).putInt("turns",0).putLong("remaining",1800000).apply();}}
@@ -429,8 +496,9 @@ public class MainActivity extends Activity {
  void editEducationLimit(){EditText e=new EditText(this);e.setInputType(2);e.setText(String.valueOf(p.getInt("educationMinutes",240)));AlertDialog d=new AlertDialog.Builder(this).setTitle("Minutos educativos diarios").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{try{int m=Integer.parseInt(e.getText().toString());if(m<0||m>720)throw new Exception();p.edit().putInt("educationMinutes",m).commit();d.dismiss();adult();}catch(Exception ex){e.setError("Ingresá entre 0 y 720 minutos");}}));d.show();}
  void parent(){parent(()->adult());}
  void parent(Runnable after){if(!p.contains("pin"))return;EditText e=new EditText(this);e.setInputType(18);AlertDialog d=new AlertDialog.Builder(this).setTitle("Código de adultos").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Entrar",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(x->{long now=System.currentTimeMillis();if(now<p.getLong("pinLockUntil",0)){e.setError("Esperá 30 segundos antes de intentar otra vez");return;}if(!hash(e.getText().toString()).equals(p.getString("pin",""))){int fails=p.getInt("pinFailures",0)+1;if(fails>=5){p.edit().putInt("pinFailures",0).putLong("pinLockUntil",now+30000).apply();e.setError("Esperá 30 segundos");}else{p.edit().putInt("pinFailures",fails).apply();e.setError("Código incorrecto");}return;}p.edit().remove("pinFailures").remove("pinLockUntil").apply();d.dismiss();after.run();}));d.show();}
- void adult(){screen("Horarios y ajustes");adultOpen=true;label(limitsOn()?"Límites de uso activos":"Límites de uso desactivados",19);button(limitsOn()?"Desactivar límites":"Activar límites",()->new AlertDialog.Builder(this).setTitle(limitsOn()?"¿Desactivar límites?":"¿Activar límites?").setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(d,x)->{p.edit().putBoolean("limitsOn",!limitsOn()).commit();adult();}).show());button("Horario permitido: "+formatMinute(p.getInt("startMinute",0))+"–"+formatMinute(p.getInt("endMinute",1439)),()->editHours());label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("🔒 Memoria y privacidad",()->memoryPanel());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("Velocidad de la voz",()->chooseSpeed());button("🎙 Instalar idioma del micrófono",()->installSpeechLanguage());button("Conexión OpenAI",()->aiTest());resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite diario de juegos y charla: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
+ void adult(){screen("Horarios y ajustes");adultOpen=true;label(limitsOn()?"Límites de uso activos":"Límites de uso desactivados",19);button(limitsOn()?"Desactivar límites":"Activar límites",()->new AlertDialog.Builder(this).setTitle(limitsOn()?"¿Desactivar límites?":"¿Activar límites?").setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(d,x)->{p.edit().putBoolean("limitsOn",!limitsOn()).commit();adult();}).show());button("Horario permitido: "+formatMinute(p.getInt("startMinute",0))+"–"+formatMinute(p.getInt("endMinute",1439)),()->editHours());label("Palabras armadas: "+p.getStringSet("learnedWords",Collections.emptySet()).size(),18);button("🔒 Memoria y privacidad",()->memoryPanel());button("Configurar apodo local",()->editNickname());button("🎧 Elegir voz local",()->voiceOptions());button("Velocidad de la voz",()->chooseSpeed());button("🎙 Instalar idioma del micrófono",()->installSpeechLanguage());button("🔑 Conexión OpenAI · llave de acceso",()->aiTest());resetDay();label("YouTube: "+Math.max(0,4-p.getInt("turns",0))+" turnos disponibles. Restante: "+clock(p.getLong("remaining",1800000))+" | Descanso: "+clock(p.getLong("cooldown",0)-System.currentTimeMillis()),18);label("Límite diario de juegos y charla: "+p.getInt("educationMinutes",240)+" minutos",20);button("Cambiar límite educativo",()->editEducationLimit());DevicePolicyManager dm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);boolean owner=dm.isDeviceOwnerApp(getPackageName());label(owner?"Dispositivo administrado":"Modo de prueba: Android todavía permite salir",18);if(owner)button("Activar modo protegido",()->{dm.setLockTaskPackages(new ComponentName(this,Admin.class),new String[]{getPackageName()});startLockTask();home();});button("Salir del modo protegido",()->{try{stopLockTask();}catch(Exception ignored){}startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));});button("Volver",()->home());}
  @Override public void onBackPressed(){if(game||adultOpen)home();else parent();}
  @Override protected void onPause(){if(!askingMicPermission&&(aiTestOpen||adultOpen||converseOpen)){stopConversation();closeAiTest();home();if(voice!=null)voice.stop();}endEducation();super.onPause();}
  @Override protected void onDestroy(){stopConversation();closeAiTest();endEducation();if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
 }
+
