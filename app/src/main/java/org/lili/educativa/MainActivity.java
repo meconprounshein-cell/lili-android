@@ -148,12 +148,12 @@ public class MainActivity extends Activity {
  void conversationScreen(boolean isAdult){
    game=true;screen(isAdult?"Charla de prueba · Adultos":"Hablar con Lili");
    if(!isAdult&&!startEducation())return;
-   converseOpen=true;converseAdult=isAdult;adultOpen=isAdult;continuous=true;sessionActive=false;speakingTurn=false;silenceRetries=0;
+   converseOpen=true;converseAdult=isAdult;adultOpen=isAdult;continuous=true;sessionActive=!isAdult;speakingTurn=false;silenceRetries=0;
    if(isAdult)label("Prueba con ejemplos ficticios. No uses datos reales de menores. El texto se envía al servidor.",16);
-   else label("Soy Lili, una ranita virtual. Podemos hablar de juegos, animales y cuentos.",19);
+   else label("Soy Lili, una ranita virtual. ¿De qué charlamos?",19);
    layout.addView(new Frog(),new LinearLayout.LayoutParams(-1,dp(150)));
    dialogue=label(isAdult?"Hola. ¿Qué conversación probamos?":localGreeting(),24);
-   status=label("Tocá Iniciar charla una sola vez",17);
+   status=label(isAdult?"Tocá Iniciar charla una sola vez":"Preparando la charla…",17);
    button("🎙  Iniciar charla",()->{if(thinking)return;sessionActive=true;silenceRetries=0;speakingTurn=false;utteranceSerial++;listen();});
    button("⏹  Parar",()->{sessionActive=false;speakingTurn=false;utteranceSerial++;conversationGeneration++;thinking=false;stopRecognition();if(voice!=null)voice.stop();status.setText("Pausa. Tocá Iniciar charla para continuar.");});
    CheckBox auto=new CheckBox(this);auto.setText("Conversación automática");auto.setChecked(true);layout.addView(auto);auto.setOnCheckedChangeListener((v,c)->{continuous=c;if(!c){sessionActive=false;stopRecognition();status.setText("Modo manual. Tocá Iniciar charla para hablar.");}});
@@ -169,6 +169,7 @@ public class MainActivity extends Activity {
    speakingTurn=false;
    status.setText("Tocá Iniciar charla para continuar.");
    if(continuous&&sessionActive){
+     status.setText("Preparando micrófono…");
      new Handler().postDelayed(()->{if(converseOpen&&generation==conversationGeneration&&serial==utteranceSerial&&continuous&&sessionActive&&!speakingTurn&&!thinking)listen();},220);
    }
  }
@@ -177,7 +178,7 @@ public class MainActivity extends Activity {
    stopRecognition();lastSpoken=cleanDisplay(response);dialogue.setText(lastSpoken);
    status.setText("Lili habla…");
    String spoken=cleanSpeech(response);
-   if(!ready||spoken.isEmpty()||voice.getVoice()==null||voice.getVoice().isNetworkConnectionRequired()){sessionActive=false;status.setText("No hay voz local disponible. Tocá Iniciar charla para continuar.");return;}
+   if(!ready||spoken.isEmpty()||voice.getVoice()==null||voice.getVoice().isNetworkConnectionRequired()){if(!converseAdult&&sessionActive){status.setText("Preparando micrófono…");listen();}else{sessionActive=false;status.setText("No hay voz local disponible. Tocá Iniciar charla para continuar.");}return;}
    int generation=conversationGeneration,serial=++utteranceSerial;
    String utterance="conversation-"+serial;
    speakingTurn=true;
@@ -255,7 +256,7 @@ public class MainActivity extends Activity {
      }catch(Exception e){if(sr!=null)sr.destroy();Toast.makeText(this,"No se pudo solicitar la descarga. Revisá los ajustes de idioma.",Toast.LENGTH_LONG).show();}
    }).setNegativeButton("Cancelar",null).show();
  }
- @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==71)askingMicPermission=false;if(request==71&&converseOpen){if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)listen();else status.setText("Sin permiso de micrófono. Podés escribir.");}}
+ @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==71)askingMicPermission=false;if(request==71&&converseOpen){if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)listen();else {sessionActive=false;status.setText("Sin permiso de micrófono. Podés escribir.");}}}
  void handleSpeech(String raw){
    if(!converseOpen||thinking)return;
    String t=raw.trim();if(t.isEmpty())return;if(t.length()>400)t=t.substring(0,400);
@@ -275,11 +276,22 @@ public class MainActivity extends Activity {
    if(containsAny(t,"palabra","palabras","letras","jugar","juego","silabas","leer","escribir")){topic="palabras";return "¡Dale! Toquemos Jugar con palabras y armemos una juntando las sílabas.";}
    if(containsAny(t,"recuerdas","recordas","ayer","aprendimos","jugamos")){String last=p.getString("lastWord","");return last.isEmpty()?"Todavía no tengo palabras guardadas. Podemos empezar jugando.":"Recuerdo la palabra "+last+". La armaste juntando sílabas. ¿Querés practicar otra?";}
    if(containsAny(t,"perro","perros","gato","gatos","pato","patos","animales","rana","ranas","sapo")){topic="animales";p.edit().putString("lastTopic","animales").apply();if(containsAny(t,"gato","gatos"))return "¡Miau! Los gatos tienen bigotes y cuatro patitas. GA, TO. ¿Qué otro animal te gusta?";if(containsAny(t,"perro","perros"))return "¡Guau! Los perros pueden mover la cola cuando están contentos. ¿Te gustan los perros?";if(containsAny(t,"pato","patos"))return "¡Cuac, cuac! El pato nada en el agua. PA, TO. ¿Qué otro animal querés conocer?";return "Las ranas pueden dar grandes saltos. ¿Querés hablar de gatos, perros o patos?";}
+   if(containsAny(t,"dinosaurio","dinosaurios","tiranosaurio","triceratops")){topic="dinosaurios";p.edit().putString("lastTopic",topic).apply();return "¡Qué enormes eran algunos dinosaurios! El triceratops tenía tres cuernos. ¿Te gustan los dinosaurios grandes o los pequeños?";}
+   if(topic.equals("dinosaurios")&&containsAny(t,"grandes","pequenos","grande","pequeno")){return "¡Qué buena elección! Algunos comían plantas y otros carne. ¿Querés hablar de otros animales?";}
+   if(containsAny(t,"espacio","planetas","planeta","luna","estrellas","sol","tierra")){topic="espacio";p.edit().putString("lastTopic",topic).apply();return "¡El espacio es fascinante! La Luna gira alrededor de la Tierra. ¿Viajamos imaginariamente a la Luna o a Marte?";}
+   if(topic.equals("espacio")&&containsAny(t,"marte","cohete","viajar")){return "¡Subamos a un cohete imaginario! Marte parece rojizo por el hierro de su suelo. ¿Qué llevarías para explorar?";}
+   if(containsAny(t,"colores","color","rojo","azul","amarillo","verde","violeta")){topic="colores";return "¡Los colores son divertidos! Yo soy una ranita verde. ¿Qué cosas de color verde conocés?";}
+   if(topic.equals("adivinanza")){if(containsAny(t,"banana","platano")){topic="";return "¡Sí! ¡Una banana! ¡Muy bien! ¿Querés otra adivinanza?";}return "¡Casi! Una pista: empieza con BA. ¿Probamos de nuevo?";}
+   if(containsAny(t,"comida","fruta","frutas","manzana","banana","pizza","helado")){topic="comida";return "¡Qué rico! Podemos jugar a nombrar frutas o inventar un menú imaginario. ¿Cuál elegís?";}
+   if(containsAny(t,"adivinanza","adivinanzas","adivinar")){topic="adivinanza";return "Adiviná, adivinador. Soy amarillo, tengo cáscara y me comen los monos. ¿Qué soy?";}
+   if(containsAny(t,"escuela","colegio","clase","aprender")){topic="escuela";return "¡Hay tantas cosas interesantes para aprender! ¿Querés practicar letras, contar números o inventar una historia?";}
+   if(containsAny(t,"numeros","contar","matematica","sumar","suma")){topic="numeros";return "¡Contemos saltitos! Si una ranita da dos saltos y después uno más, ¿cuántos dio?";}
+   if(topic.equals("numeros")&&containsAny(t,"tres","3")){topic="";return "¡Tres! ¡Genial! ¿Hacemos otro juego?";}
    if(containsAny(t,"hola","buenas","buen dia"))return localGreeting();
    if(containsAny(t,"como estas","que haces"))return "¡Lista para jugar! Soy una ranita virtual. ¿Querés un cuento o hablar de animales?";
    if(containsAny(t,"si","dale","bueno","ok")&&topic.equals("chiste")){topic="cuento";return "Había una ranita que encontró una hoja enorme. ¿Era un barco o un sombrero?";}
    if(topic.equals("cuento")&&containsAny(t,"barco","sombrero")){topic="";return "¡Qué buena idea! La ranita usó la hoja para su aventura. ¡Fin!";}
-   return "Todavía estoy aprendiendo a entender esa frase. Podemos hablar de animales, inventar un cuento o jugar con palabras. ¿Qué elegís?";
+   return "Todavía no aprendí a responder eso. Podemos hablar de animales, dinosaurios, planetas, colores, cuentos, números o adivinanzas. ¿Qué elegís?";
  }
  void requestConversation(String t){
    String url=p.getString("aiSavedUrl","");String token;
